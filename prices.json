@@ -1,6 +1,6 @@
 {
  "_readme": "Daily closes in USD per share; FX is SGD per 1 USD. Rows with src=ibkr were seeded from Interactive Brokers and reconciled by hand. Rows with src=yahoo are appended automatically every trading day by scripts/update_prices.py. Append-only: existing rows are never rewritten.",
- "updated": "2026-12-18T01:36:35Z",
+ "updated": "2026-12-19T01:28:12Z",
  "closes": {
   "2026-08-17": {
    "IWDA": 149.11,
@@ -870,6 +870,16 @@
    "IWVL": 72.25,
    "BTC": 19.35,
    "FX": 1.30011,
+   "src": "yahoo"
+  },
+  "2026-12-17": {
+   "IWDA": 136.770004,
+   "EQQS": 85.4245,
+   "IGLN": 71.322502,
+   "EIMI": 47.830002,
+   "IWVL": 74.440002,
+   "BTC": 20.370001,
+   "FX": 1.30385,
    "src": "yahoo"
   }
  }
