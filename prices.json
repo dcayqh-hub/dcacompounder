@@ -1,6 +1,6 @@
 {
- "_readme": "Daily closes in USD per share; FX is SGD per 1 USD. Rows with src=ibkr were seeded from Interactive Brokers and reconciled by hand. Rows with src=yahoo are appended automatically every trading day by scripts/update_prices.py. Append-only: existing rows are never rewritten.",
- "updated": "2026-12-19T01:28:12Z",
+ "_readme": "Closing prices only. Appended by scripts/update_prices.py on a schedule; never edited by hand except to seed history. Rows are append-only.",
+ "updated": "2026-12-24T02:30:00Z",
  "closes": {
   "2026-08-17": {
    "IWDA": 149.11,
@@ -148,8 +148,8 @@
    "IWVL": 83.72,
    "BTC": 35.31,
    "FX": 1.266325,
-   "src": "ibkr",
-   "note": "US Labor Day: BTC carries 4 Sep close"
+   "note": "US Labor Day: BTC carries 4 Sep close",
+   "src": "ibkr"
   },
   "2026-09-08": {
    "IWDA": 147.87,
@@ -728,8 +728,8 @@
    "EIMI": 46.540001,
    "IWVL": 72.809998,
    "BTC": 26.59,
-   "note": "BTC closed, previous close carried.",
    "FX": 1.29,
+   "note": "BTC closed, previous close carried.",
    "src": "yahoo"
   },
   "2026-11-27": {
@@ -881,6 +881,50 @@
    "BTC": 20.370001,
    "FX": 1.30385,
    "src": "yahoo"
+  },
+  "2026-12-18": {
+   "IWDA": 139.07,
+   "EQQS": 86.997,
+   "IGLN": 70.74,
+   "EIMI": 47.75,
+   "IWVL": 74.5,
+   "BTC": 20.17,
+   "FX": 1.301975,
+   "src": "ibkr",
+   "note": "Yahoo had no LSE bar for this date; IBKR close."
+  },
+  "2026-12-21": {
+   "IWDA": 139.72,
+   "EQQS": 87.104,
+   "IGLN": 70.335,
+   "EIMI": 47.78,
+   "IWVL": 74.89,
+   "BTC": 19.74,
+   "FX": 1.3008,
+   "src": "ibkr",
+   "note": "Yahoo had no LSE bar for this date; IBKR close."
+  },
+  "2026-12-22": {
+   "IWDA": 139.37,
+   "EQQS": 85.995,
+   "IGLN": 69.71,
+   "EIMI": 47.07,
+   "IWVL": 74.78,
+   "BTC": 20.79,
+   "FX": 1.300825,
+   "src": "ibkr",
+   "note": "Yahoo had no LSE bar for this date; IBKR close."
+  },
+  "2026-12-23": {
+   "IWDA": 140.12,
+   "EQQS": 86.887,
+   "IGLN": 69.5825,
+   "EIMI": 47.17,
+   "IWVL": 75.25,
+   "BTC": 20.84,
+   "FX": 1.3011,
+   "src": "ibkr",
+   "note": "Yahoo had no LSE bar for this date; IBKR close."
   }
  }
 }
