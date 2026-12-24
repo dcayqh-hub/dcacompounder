@@ -7,22 +7,32 @@ A failed run leaves the site on yesterday's prices and GitHub emails the repo ow
 A wrong price written silently is the one outcome this script exists to prevent.
 
 Safeguards, in order:
-  1. Currency   - every Yahoo listing must report the currency fund.json expects (USD for the six
+  1. Currency - every Yahoo listing must report the currency fund.json expects (USD for the six
                   holdings, SGD for FX). Catches the GBp/EUR/CHF lines of the same funds.
-  2. Overlap    - Yahoo's closes are compared against every close already stored for the same
+  2. Overlap - Yahoo's closes are compared against every close already stored for the same
                   dates, including the IBKR-seeded history. A wrong share class, fund or venue is
                   off by a similar amount every day, so the test is the MEDIAN gap (0.5%, 0.2% FX),
                   plus how many days are outliers and whether any single day is grossly wrong.
                   One volatile day differing by ~1% is normal: IBKR stored a delayed last trade,
                   Yahoo reports the closing auction.
-  3. Range      - FX must sit between fund.json's min and max. Catches an inverted rate.
-  4. Daily move - a close moving more than maxMove from the previous stored close aborts the run.
-  5. Finality   - a bar dated D is only accepted after D 22:20 UTC (after the NYSE close and the
+  3. Range - FX must sit between fund.json's min and max. Catches an inverted rate.
+  4. Daily move - a close moving more than maxMove from the PRECEDING STORED close aborts the run.
+  5. Finality - a bar dated D is only accepted after D 22:20 UTC (after the NYSE close and the
                   FX day roll), so a still-forming intraday price is never recorded as a close.
-  6. Calendar   - the LSE calendar governs. BTC and FX carry the previous close forward only when
-                  their own later data proves D was a holiday for them; if their data simply hasn't
-                  arrived yet, the date is deferred to the next run instead of being guessed.
-Rows are append-only. Nothing already in prices.json is ever rewritten.
+  6. Calendar - the LSE calendar governs. At the frontier (dates after everything stored) BTC and
+                  FX carry the previous close forward only when their own later data proves D was
+                  a holiday for them; if their data simply hasn't arrived yet, the date is deferred
+                  to a later run. Inside a gap (see below) nothing is ever carried forward: a
+                  missing BTC or FX bar there means the feed is incomplete, not that the venue was
+                  closed, so the date is left for a later run instead of being guessed.
+
+Gap backfill: candidates are any LSE date NOT ALREADY STORED, not merely dates after the last
+stored one. Yahoo occasionally drops a run of LSE sessions and delivers them days later; the old
+"after the last stored date" rule meant that once a later date was written those days could never
+be recovered. Deferring a date no longer blocks the dates behind it.
+
+Rows are append-only in the sense that nothing already in prices.json is ever rewritten; dates may
+now be filled in out of order.
 """
 import datetime as dt
 import json
@@ -44,19 +54,17 @@ FINAL_AFTER_UTC = dt.time(22, 20)
 # amount EVERY day, so the median gap is the discriminating statistic. Two honest feeds
 # disagreeing on one volatile day (IBKR records a delayed last trade, Yahoo the closing
 # auction) leaves the median near zero, so a single outlier is reported, not fatal.
-OVERLAP_TOL = 0.01          # a single day past this is counted as an outlier
+OVERLAP_TOL = 0.01 # a single day past this is counted as an outlier
 OVERLAP_TOL_FX = 0.005
-MEDIAN_LIMIT = 0.005        # persistent offset => not the same instrument
+MEDIAN_LIMIT = 0.005 # persistent offset => not the same instrument
 MEDIAN_LIMIT_FX = 0.002
-OUTLIER_SHARE = 0.25        # at most this fraction of overlapping days may be outliers
-GROSS_LIMIT = 0.10          # no single day may ever be off by this much
+OUTLIER_SHARE = 0.25 # at most this fraction of overlapping days may be outliers
+GROSS_LIMIT = 0.10 # no single day may ever be off by this much
 LOOKBACK_DAYS = 35
-
 
 def fail(msg):
     print(f"\nERROR: {msg}\nNothing was written. The site keeps its previous prices.")
     sys.exit(1)
-
 
 def fetch(symbol, expect_ccy, start):
     t = yf.Ticker(symbol)
@@ -75,31 +83,34 @@ def fetch(symbol, expect_ccy, start):
         if c is None or (isinstance(c, float) and math.isnan(c)) or c <= 0:
             continue
         out[ts.date().isoformat()] = round(float(c), 6)
-    print(f"  {symbol:<8} {ccy}  {meta.get('fullExchangeName') or meta.get('exchangeName') or '?':<14}"
+    print(f" {symbol:<8} {ccy} {meta.get('fullExchangeName') or meta.get('exchangeName') or '?':<14}"
           f" {len(out)} bars, latest {max(out) if out else '-'}")
     return out
-
 
 def is_final(date_str, now):
     d = dt.date.fromisoformat(date_str)
     return now >= dt.datetime.combine(d, FINAL_AFTER_UTC, tzinfo=dt.timezone.utc)
 
+def preceding_row(date_str):
+    """The stored row for the most recent date before date_str, or None."""
+    earlier = [d for d in CLOSES if d < date_str]
+    return CLOSES[max(earlier)] if earlier else None
 
 def compare(key, fetched, tol, median_limit):
     """Compare fetched closes against stored ones. Returns (line, fatal_reason_or_None)."""
     pairs = [(d, v, CLOSES[d][key]) for d, v in fetched.items()
              if d in CLOSES and CLOSES[d].get(key) is not None]
     if not pairs:
-        return f"  {key:<5} no overlapping dates to check", None
+        return f" {key:<5} no overlapping dates to check", None
     diffs = {d: abs(v / stored - 1) for d, v, stored in pairs}
     median = statistics.median(diffs.values())
     outliers = sorted(d for d, g in diffs.items() if g > tol)
     worst_d = max(diffs, key=diffs.get)
     worst = diffs[worst_d]
-    line = (f"  {key:<5} {len(pairs):>2} days  median {median:>6.3%}  worst {worst:>6.3%}"
-            f" on {worst_d}  outliers {len(outliers)}")
+    line = (f" {key:<5} {len(pairs):>2} days median {median:>6.3%} worst {worst:>6.3%}"
+            f" on {worst_d} outliers {len(outliers)}")
     if outliers:
-        line += "  (" + ", ".join(outliers[:4]) + (", ..." if len(outliers) > 4 else "") + ")"
+        line += " (" + ", ".join(outliers[:4]) + (", ..." if len(outliers) > 4 else "") + ")"
 
     if median > median_limit:
         return line, (f"{key}: median gap {median:.2%} across {len(pairs)} days, above "
@@ -114,13 +125,12 @@ def compare(key, fetched, tol, median_limit):
                       f"({worst:.1%} apart). Too large to accept.")
     return line, None
 
-
 def main():
     now = dt.datetime.now(dt.timezone.utc)
-    last_date = max(CLOSES)
+    frontier = max(CLOSES)
     start = max(dt.date.fromisoformat(min(CLOSES)),
-                dt.date.fromisoformat(last_date) - dt.timedelta(days=LOOKBACK_DAYS))
-    print(f"Stored closes run to {last_date}. Fetching from {start}. Now {now:%Y-%m-%d %H:%M} UTC.\n")
+                dt.date.fromisoformat(frontier) - dt.timedelta(days=LOOKBACK_DAYS))
+    print(f"Stored closes run to {frontier}. Fetching from {start}. Now {now:%Y-%m-%d %H:%M} UTC.\n")
 
     instruments = FUND["instruments"]
     fxspec = FUND["fx"]
@@ -138,38 +148,56 @@ def main():
         if bad:
             problems.append(bad)
     if problems:
-        fail("\n       ".join(problems))
-    print("  All symbols track the stored IBKR history. Isolated outliers above are feed\n"
-          "  differences (IBKR delayed last trade vs Yahoo closing auction), not mismatches.")
+        fail("\n ".join(problems))
+    print(" All symbols track the stored IBKR history. Isolated outliers above are feed\n"
+          " differences (IBKR delayed last trade vs Yahoo closing auction), not mismatches.")
 
     lse = [i["ticker"] for i in instruments if i["calendar"] == "LSE"]
     others = [i["ticker"] for i in instruments if i["calendar"] != "LSE"] + ["FX"]
     move_limit = {i["ticker"]: i["maxMove"] for i in instruments}
     move_limit["FX"] = fxspec["maxMove"]
 
-    candidates = sorted({d for t in lse for d in data[t] if d > last_date and is_final(d, now)})
-    prev = dict(CLOSES[last_date])
-    added = []
+    # Any LSE session we do not already hold, not merely those after the frontier.
+    candidates = sorted({d for t in lse for d in data[t]
+                         if d not in CLOSES and is_final(d, now)})
+    if candidates:
+        print(f"\nCandidate dates: {', '.join(candidates)}")
+
+    added, deferred = [], []
     for d in candidates:
+        infill = d < frontier
         have = [t for t in lse if d in data[t]]
         if len(have) != len(lse):
             missing = sorted(set(lse) - set(have))
             fail(f"{d}: LSE closes present for {have} but missing for {missing}. Partial day, refusing.")
         row = {t: data[t][d] for t in lse}
-        deferred = False
+        skip = False
         for k in others:
             if d in data[k]:
                 row[k] = data[k][d]
-            elif any(x > d for x in data[k]):
-                row[k] = prev[k]
-                row.setdefault("note", "")
-                row["note"] = (row["note"] + f" {k} closed, previous close carried.").strip()
-            else:
-                print(f"\n{d}: {k} has no data for this date yet. Deferring {d} to the next run.")
-                deferred = True
+            elif infill:
+                # Inside a gap a missing bar means an incomplete feed, not a holiday.
+                print(f" {d}: {k} missing and this date sits inside a gap. "
+                      f"Not guessing a carry-forward; leaving {d} for a later run.")
+                skip = True
                 break
-        if deferred:
-            break
+            elif any(x > d for x in data[k]):
+                prev_row = preceding_row(d) or {}
+                if k not in prev_row:
+                    print(f" {d}: {k} closed but no earlier close to carry. Deferring {d}.")
+                    skip = True
+                    break
+                row[k] = prev_row[k]
+                row["note"] = (row.get("note", "") + f" {k} closed, previous close carried.").strip()
+            else:
+                print(f" {d}: {k} has no data for this date yet. Deferring {d} to a later run.")
+                skip = True
+                break
+        if skip:
+            deferred.append(d)
+            continue
+
+        prev = preceding_row(d) or {}
         for k, v in row.items():
             if k == "note":
                 continue
@@ -182,9 +210,10 @@ def main():
                          f"{move_limit[k]:.0%} limit. Check before accepting.")
         row["src"] = "yahoo"
         CLOSES[d] = row
-        prev = {**prev, **row}
         added.append(d)
 
+    if deferred:
+        print(f"\nDeferred to a later run: {', '.join(deferred)}")
     if not added:
         print("\nNo new final closes. prices.json unchanged.")
         return
@@ -194,8 +223,7 @@ def main():
     print(f"\nAdded {len(added)} day(s): {', '.join(added)}")
     for d in added:
         r = CLOSES[d]
-        print("  " + d + "  " + "  ".join(f"{k} {r[k]}" for k in [*lse, *others]))
-
+        print(" " + d + " " + " ".join(f"{k} {r[k]}" for k in [*lse, *others]))
 
 if __name__ == "__main__":
     main()
