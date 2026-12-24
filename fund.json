@@ -136,6 +136,20 @@
    "amount": 18000,
    "navAtEntry": 9.3919,
    "note": "Top-up"
+  },
+  {
+   "date": "2026-12-15",
+   "person": "J",
+   "amount": 4000,
+   "navAtEntry": 8.9775,
+   "note": "Monthly"
+  },
+  {
+   "date": "2026-12-15",
+   "person": "Q",
+   "amount": 18000,
+   "navAtEntry": 8.9775,
+   "note": "Top-up"
   }
  ],
  "conversions": [
@@ -168,6 +182,12 @@
    "sgd": 24002.56,
    "usd": 18629.77,
    "rate": 1.28826
+  },
+  {
+   "date": "2026-12-15",
+   "sgd": 22002.6,
+   "usd": 16913.31,
+   "rate": 1.30075
   }
  ],
  "trades": [
@@ -390,6 +410,54 @@
    "shares": 33.0613,
    "price": 28.19,
    "commission": 0
+  },
+  {
+   "date": "2026-12-15",
+   "ticker": "IWDA",
+   "side": "BUY",
+   "shares": 44.0192,
+   "price": 134.4867,
+   "commission": 4.36
+  },
+  {
+   "date": "2026-12-15",
+   "ticker": "EQQS",
+   "side": "BUY",
+   "shares": 41.1557,
+   "price": 82.2,
+   "commission": 4.36
+  },
+  {
+   "date": "2026-12-15",
+   "ticker": "EIMI",
+   "side": "BUY",
+   "shares": 36.689,
+   "price": 46.09,
+   "commission": 4.36
+  },
+  {
+   "date": "2026-12-15",
+   "ticker": "IWVL",
+   "side": "BUY",
+   "shares": 23.1961,
+   "price": 72.9,
+   "commission": 4.36
+  },
+  {
+   "date": "2026-12-15",
+   "ticker": "BTC",
+   "side": "BUY",
+   "shares": 42.7274,
+   "price": 19.7998,
+   "commission": 0
+  },
+  {
+   "date": "2026-12-16",
+   "ticker": "IGLN",
+   "side": "BUY",
+   "shares": 47.9382,
+   "price": 70.57,
+   "commission": 4.36
   }
  ],
  "cash": [
@@ -458,6 +526,12 @@
    "sgd": 386.08,
    "usd": 328.87,
    "note": "After the six buys. IBKR actual. Trade-derived figures are SGD 386.31 / USD 329.16, so SGD 0.23 and USD 0.29 are unexplained - small fees, see open items."
+  },
+  {
+   "date": "2026-12-16",
+   "sgd": 383.51,
+   "usd": 306.82,
+   "note": "Q S$18,000 + J S$4,000 landed and converted 15 Dec; five legs bought 15 Dec, IGLN 16 Dec. IBKR actual. Trade-derived USD is 306.40, so US$0.42 is unexplained - small fees, see open items."
   }
  ]
 }
