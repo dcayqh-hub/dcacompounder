@@ -1,6 +1,6 @@
 {
  "_readme": "Closing prices only. Appended by scripts/update_prices.py on a schedule; never edited by hand except to seed history. Rows are append-only.",
- "updated": "2026-12-24T02:30:00Z",
+ "updated": "2026-12-26T02:28:24Z",
  "closes": {
   "2026-08-17": {
    "IWDA": 149.11,
@@ -925,6 +925,16 @@
    "FX": 1.3011,
    "src": "ibkr",
    "note": "Yahoo had no LSE bar for this date; IBKR close."
+  },
+  "2026-12-24": {
+   "IWDA": 141.25,
+   "EQQS": 87.7565,
+   "IGLN": 70.547501,
+   "EIMI": 47.599998,
+   "IWVL": 75.489998,
+   "BTC": 21.92,
+   "FX": 1.30111,
+   "src": "yahoo"
   }
  }
 }
